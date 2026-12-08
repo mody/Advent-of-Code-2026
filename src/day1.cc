@@ -11,7 +11,7 @@
 
 using Data = std::vector<unsigned>;
 
-void part1(Data const& data)
+void process(Data const& data)
 {
     std::unordered_map<unsigned, unsigned> counts;
 
@@ -32,6 +32,15 @@ void part1(Data const& data)
                     result | std::views::take(3),
                     1ULL,
                     [](uint64_t current, std::pair<unsigned, unsigned> val) { return current * val.first; }));
+
+    std::ranges::reverse(result);
+
+    fmt::print(
+            "2: {}\n",
+            std::ranges::fold_left(
+                    result | std::views::take(3),
+                    1ULL,
+                    [](uint64_t current, std::pair<unsigned, unsigned> val) { return current * val.first; }));
 }
 
 
@@ -47,7 +56,7 @@ int main()
         data.emplace_back(std::stoi(line));
     }
 
-    part1(data);
+    process(data);
 
     return 0;
 }
