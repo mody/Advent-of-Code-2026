@@ -1,6 +1,5 @@
 #include <boost/container_hash/hash.hpp>
 
-#include <compare>
 #include <concepts>
 #include <cstdint>
 #include <type_traits>
