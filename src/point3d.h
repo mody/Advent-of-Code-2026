@@ -1,4 +1,5 @@
 #include <boost/container_hash/hash.hpp>
+#include <fmt/format.h>
 
 #include <compare>
 #include <concepts>
@@ -13,6 +14,8 @@ struct Direction
     constexpr Direction back() const noexcept { return Direction {dx * -1, dy * -1, dz * -1}; }
 
     constexpr auto operator<=>(Direction const&) const = default;
+
+    friend std::string format_as(Direction const& d) { return fmt::format("(dx: {}, dy: {}, dz: {})", d.dx, d.dy, d.dz); }
 };
 
 constexpr Direction Up{0, -1, 0};
@@ -81,6 +84,8 @@ struct Point
     {
         return std::sqrt(std::pow(x - o.x, 2) + std::pow(y - o.y, 2) + std::pow(z - o.z, 2));
     }
+
+    friend std::string format_as(Point const& p) { return fmt::format("(x: {}, y: {}, z: {})", p.x, p.y, p.z); }
 
     friend size_t hash_value(Gfx_3d::Point<Coord> const& p) noexcept {
         size_t seed = 0;
