@@ -1,6 +1,6 @@
 #include <boost/container_hash/hash.hpp>
+#include <fmt/format.h>
 
-#include <compare>
 #include <concepts>
 #include <cstdint>
 #include <type_traits>
@@ -33,6 +33,8 @@ struct Direction
 
     [[nodiscard]] constexpr Direction cw90() const noexcept { return Direction {-dy, dx}; }
     [[nodiscard]] constexpr Direction ccw90() const noexcept { return Direction {dy, -dx}; }
+
+    friend std::string format_as(Direction const& d) { return fmt::format("(dx: {}, dy: {})", d.dx, d.dy); }
 
     friend size_t hash_value(Gfx_2d::Direction const& d) noexcept
     {
@@ -115,6 +117,8 @@ struct Point
         return std::abs(std::make_signed_t<Coord>(x) - std::make_signed_t<Coord>(o.x))
             + std::abs(std::make_signed_t<Coord>(y) - std::make_signed_t<Coord>(o.y));
     }
+
+    friend std::string format_as(Point const& p) { return fmt::format("(x: {}, y: {})", p.x, p.y); }
 
     friend size_t hash_value(Gfx_2d::Point<Coord> const& p) noexcept {
         size_t seed = 0;
