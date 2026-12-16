@@ -1,120 +1,120 @@
+#include <algorithm>
 #include <fmt/core.h>
 #include <fmt/ranges.h>
 
 #include <boost/algorithm/string/classification.hpp>
 #include <boost/algorithm/string/constants.hpp>
 #include <boost/algorithm/string/split.hpp>
+#include <boost/container_hash/hash.hpp>
 
 #include <cassert>
 #include <iostream>
-#include <set>
+#include <unordered_set>
 #include <sstream>
 #include <string>
 
-//  [9] [*9] [/2] [1->9] [oct] [bksp]
-//  [/3] [7] [*9] [0->1] [9] [*6] [bksp] [1->9] [oct]
+using OpList = std::vector<std::string>;
 
-void part1(std::vector<std::string> const& ops)
+uint64_t process(OpList const& ops, unsigned max_len)
 {
-    std::vector<std::vector<std::string>> all_ops;
+    std::unordered_set<std::string> nums1;
+    nums1.emplace("");
 
-    auto can_be_first = [](const std::string& s) -> bool
-    {
-        if (s.size() == 1) { // && std::isdigit(s.at(0))) {
-            return true;
-        }
-        else if (s.size() == 4 && std::isdigit(s.at(0)) && s.at(0) == '0') {
-            return true;
-        }
-        return false;
-    };
+    for (unsigned len{1}; len <= (max_len ? max_len : std::numeric_limits<unsigned>::max()); ++len) {
 
-    for (auto const& op : ops) {
-        if (can_be_first(op)) {
-            all_ops.emplace_back(std::vector<std::string>{op});
-        }
-    }
+        std::unordered_set<std::string> nums2;
+        for (auto const& v1 : nums1) {
+            std::string bck{v1};
 
-    for (auto const& op1 : ops) {
-        if (can_be_first(op1)) {
-            for (auto const& op2 : ops) {
-                all_ops.emplace_back(std::vector<std::string>{op1, op2});
-            }
-        }
-    }
+            for (auto const& op : ops) {
+                std::string val{v1};
 
-    for (auto const& op1 : ops) {
-        if (can_be_first(op1)) {
-            for (auto const& op2 : ops) {
-                for (auto const& op3 : ops) {
-                all_ops.emplace_back(std::vector<std::string>{op1, op2, op3});
+                if (op.size() == 1) {
+                    val += op;
                 }
-            }
-        }
-    }
-
-    std::set<uint64_t> nums;
-
-    for (auto const& op : all_ops)
-    {
-        std::string val;
-        for (auto const& i : op) {
-            if (i.size() == 1) {
-                val += i;
-            } else if (i.at(0) == '*' && !val.empty()) {
-                uint64_t v{std::stoull(val)};
-                v *= std::stoull(i.substr(1));
-                val = std::to_string(v);
-            } else if (i.at(0) == '/' && !val.empty()) {
-                uint64_t v{std::stoull(val)};
-                v /= std::stoull(i.substr(1));
-                val = std::to_string(v);
-            } else if (i.at(0) == 'b' && !val.empty()) {
-                val.resize(val.size() - 1);
-            } else if (i.at(0) == 'o' && !val.empty()) {
-                uint64_t v{std::stoull(val)};
-                std::stringstream ss;
-                ss << std::oct << v;
-                val = ss.str();
-            } else if (i.at(1) == '-') {
-                if (val.empty()) {
-                    val = "0";
+                else if (op.at(0) == '*' && !val.empty()) {
+                    uint64_t v{std::stoull(val)};
+                    v *= std::stoull(op.substr(1));
+                    val = std::to_string(v);
                 }
-                const char from = i.at(0);
-                const char to = i.at(3);
-                for (auto& c : val) {
-                    if (c == from) {
-                        c = to;
+                else if (op.at(0) == '/' && !val.empty()) {
+                    uint64_t v{std::stoull(val)};
+                    v /= std::stoull(op.substr(1));
+                    val = std::to_string(v);
+                }
+                else if (op.at(0) == 'b' && !val.empty()) {
+                    val.resize(val.size() - 1);
+                }
+                else if (op.at(0) == 'o' && !val.empty()) {
+                    uint64_t v{std::stoull(val)};
+                    std::stringstream ss;
+                    ss << std::oct << v;
+                    val = ss.str();
+                }
+                else if (op.at(1) == '-') {
+                    if (val.empty()) {
+                        val = "0";
+                    }
+                    const char from = op.at(0);
+                    const char to = op.at(3);
+                    for (auto& c : val) {
+                        if (c == from) {
+                            c = to;
+                        }
                     }
                 }
-            }
 
-            if (val == "0") {
-                val.clear();
+                if (val == "0") {
+                    val.clear();
+                }
+                else if (val.size() > 4) {
+                    val = std::move(bck);
+                }
+
+                nums2.emplace(val);
             }
         }
-        if (!val.empty()) {
-            nums.emplace(std::stoull(val));
+
+        std::vector<std::string> o;
+        o.reserve(nums2.size());
+
+        for (auto x : nums2) {
+            if (!nums1.contains(x))
+                o.emplace_back(std::move(x));
+        }
+
+        if (o.empty()) {
+            // No more changes, we're done.
+            break;
+        }
+
+        for (auto v : o) {
+            nums1.emplace(std::move(v));
         }
     }
 
-    fmt::println("1: {}", std::ranges::fold_left(nums, 0ULL, std::plus<uint64_t>()));
+    return std::ranges::fold_left(
+            nums1,
+            0ULL,
+            [](uint64_t res, std::string const& val) { return res + (val.empty() ? 0ULL : std::stoull(val)); });
 }
 
 int main()
 {
-    std::vector<std::string> ops;
-
     std::string line;
-    while(std::getline(std::cin, line)) {
-        if (line.empty()) {
-            break;
+    if (std::getline(std::cin, line)) {
+        if (!line.empty()) {
+            OpList ops;
+
+            boost::algorithm::split(ops, line, boost::algorithm::is_any_of(" []"), boost::token_compress_on);
+            std::erase(ops, "");
+
+            fmt::println("1: {}", process(ops, 3));
+            fmt::println("2: {}", process(ops, 0));
+
+            return 0;
         }
-        boost::algorithm::split(ops, line, boost::algorithm::is_any_of(" []"), boost::token_compress_on);
-        std::erase(ops, "");
     }
 
-    part1(ops);
-
-    return 0;
+    return 1;
 }
